@@ -32,6 +32,28 @@ GtkBuilder *builder;
 int main(int argc, char *argv[]) {
   guint err;
 
+  int width = -1;
+  int height = -1;
+
+  if (argc >= 3) {
+    char *endptr_w, *endptr_h;
+    
+    long w = strtol(argv[1], &endptr_w, 10);
+    long h = strtol(argv[2], &endptr_h, 10);
+
+    // Проверка, что конвертация прошла успешно и значения положительны
+    if (*endptr_w == '\0' && w > 0 && *endptr_h == '\0' && h > 0) {
+      width = (int)w;
+      height = (int)h;
+      // Сдвигаем аргументы, чтобы GTK их не обрабатывал как свои
+      argv[1] = argv[0]; // Перемещаем имя программы на место первого аргумента
+      argv += 1;         // Сдвигаем указатель argv
+      argc -= 2;         // Уменьшаем счетчик аргументов
+    } else {
+      fprintf(stderr, "Предупреждение: Неверный формат разрешения. Используйте: %s <ширина> <высота>\n", argv[0]);
+    }
+  }
+
   bindtextdomain(PACKAGE, LOCALEDIR);
   bind_textdomain_codeset(PACKAGE, "UTF-8");
   textdomain(PACKAGE);
@@ -56,7 +78,20 @@ int main(int argc, char *argv[]) {
 
   gtk_builder_connect_signals(builder, NULL);
 
-  gtk_widget_show_all(GTK_WIDGET(gtk_builder_get_object(builder, "mainwin")));
+  GtkWidget *mainwin = GTK_WIDGET(gtk_builder_get_object(builder, "mainwin"));
+  GtkWindow *window = GTK_WINDOW(mainwin);
+
+  if (width > 0 && height > 0) {
+    gtk_window_set_default_size(window, width, height);
+    
+    gtk_window_set_resizable(window, FALSE);
+
+    //gtk_window_resize(GTK_WINDOW(mainwin), width, height);
+  }
+
+
+  gtk_widget_show_all(mainwin);
   gtk_main();
   return 0;
 }
+
